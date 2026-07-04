@@ -39,15 +39,33 @@ function TeacherDashboard() {
         api.get('/quizzes?limit=5'),
       ]);
 
+      // حل مشكلة الأصفار: دعم جميع صيغ التسمية المتوقعة من السيرفر (CamelCase & Snake_case)
+      const sData = statsRes.data || {};
       setStats([
-        { label: 'Total Quizzes', value: statsRes.data.totalQuizzes ?? 0 },
-        { label: 'Total Students', value: statsRes.data.totalStudents ?? 0 },
-        { label: 'Active Sessions', value: statsRes.data.activeQuizzes ?? 0 },
-        { label: 'Average Score', value: statsRes.data.averageScore ?? 0 },
+        { 
+          label: 'Total Quizzes', 
+          value: sData.totalQuizzes ?? sData.total_quizzes ?? sData.quizzes_count ?? sData.quizzes ?? 0 
+        },
+        { 
+          label: 'Total Students', 
+          value: sData.totalStudents ?? sData.total_students ?? sData.students_count ?? sData.students ?? 0 
+        },
+        { 
+          label: 'Active Sessions', 
+          value: sData.activeQuizzes ?? sData.active_quizzes ?? sData.activeSessions ?? sData.active_sessions ?? sData.active ?? 0 
+        },
+        { 
+          label: 'Average Score', 
+          value: sData.averageScore ?? sData.average_score ?? sData.avg_score ?? sData.avgScore ?? 0 
+        },
       ]);
 
-      setQuizzes(quizzesRes.data.quizzes || []);
-      setActivity(statsRes.data.recentActivity || []);
+      // التأكد من قراءة الكويزات سواء راجعة جوة Object أو Array مباشر
+      const qData = quizzesRes.data;
+      setQuizzes(Array.isArray(qData) ? qData : (qData.quizzes || qData.data || []));
+      
+      // التأكد من قراءة النشاطات الأخيرة بكافة المسميات المحتملة
+      setActivity(sData.recentActivity || sData.recent_activity || sData.activities || sData.activity || []);
     } catch (err) {
       console.error('Dashboard error:', err);
       setStats([
@@ -148,14 +166,14 @@ function TeacherDashboard() {
         ) : (
           <div className="space-y-3">
             {quizzes.map((quiz) => (
-              <div key={quiz.id} className="flex justify-between items-center p-4 bg-white/5 rounded-xl hover:bg-white/10 transition-colors">
+              <div key={quiz.id || quiz._id} className="flex justify-between items-center p-4 bg-white/5 rounded-xl hover:bg-white/10 transition-colors">
                 <div>
                   <h3 className="text-white font-medium">{quiz.title}</h3>
-                  <p className="text-gray-400 text-sm">{quiz.questionsCount ?? quiz.questions_count ?? 0} questions</p>
+                  <p className="text-gray-400 text-sm">{quiz.questionsCount ?? quiz.questions_count ?? quiz.questions?.length ?? 0} questions</p>
                 </div>
                 <div className="flex items-center gap-2">
                   <button
-                    onClick={() => handleDeleteQuiz(quiz.id, quiz.title)}
+                    onClick={() => handleDeleteQuiz(quiz.id || quiz._id, quiz.title)}
                     className="p-2 rounded-lg bg-red-500/15 text-red-400 hover:bg-red-500/25 transition-colors"
                     aria-label={`Delete ${quiz.title}`}
                     title="Delete quiz"
@@ -198,11 +216,11 @@ function TeacherDashboard() {
         ) : (
           <div className="space-y-3">
             {activity.map((a, i) => (
-              <div key={a.id || i} className="flex items-start gap-3 text-gray-300">
+              <div key={a.id || a._id || i} className="flex items-start gap-3 text-gray-300">
                 <span className="mt-1 w-2 h-2 rounded-full bg-purple-400 flex-shrink-0" />
                 <span>
-                  {a.message}
-                  {a.timestamp ? ` · ${new Date(a.timestamp).toLocaleString()}` : ''}
+                  {a.message || a.text || a.action}
+                  {a.timestamp || a.createdAt ? ` · ${new Date(a.timestamp || a.createdAt).toLocaleString()}` : ''}
                 </span>
               </div>
             ))}
