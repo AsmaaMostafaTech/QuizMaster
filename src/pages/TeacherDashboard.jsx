@@ -33,13 +33,12 @@ function TeacherDashboard() {
   const fetchDashboard = async () => {
     setActivityLoading(true);
     setActivityError('');
+    
+    // 1. جلب الإحصائيات والنشاطات بشكل مستقل تماماً عشان لو الكويزات ضربت الإحصائيات تظهر!
     try {
-      const [statsRes, quizzesRes] = await Promise.all([
-        api.get('/stats/teacher'),
-        api.get('/quizzes'),
-      ]);
-
+      const statsRes = await api.get('/stats/teacher');
       const sData = statsRes.data || {};
+      
       setStats([
         { 
           label: 'Total Quizzes', 
@@ -58,15 +57,10 @@ function TeacherDashboard() {
           value: sData.averageScore ?? sData.average_score ?? sData.avg_score ?? sData.avgScore ?? 0 
         },
       ]);
-
-      // التأكد من قراءة الكويزات سواء راجعة جوة Object أو Array مباشر
-      const qData = quizzesRes.data;
-      setQuizzes(Array.isArray(qData) ? qData : (qData.quizzes || qData.data || []));
       
-      // التأكد من قراءة النشاطات الأخيرة بكافة المسميات المحتملة
       setActivity(sData.recentActivity || sData.recent_activity || sData.activities || sData.activity || []);
     } catch (err) {
-      console.error('Dashboard error:', err);
+      console.error('Stats fetching error:', err);
       setStats([
         { label: 'Total Quizzes', value: 0 },
         { label: 'Total Students', value: 0 },
@@ -74,9 +68,19 @@ function TeacherDashboard() {
         { label: 'Average Score', value: 0 },
       ]);
       setActivity([]);
-      setActivityError('Unable to load recent activity right now.');
     } finally {
       setActivityLoading(false);
+    }
+
+    // 2. جلب الكويزات لوحدها في بلوك مستقل تماماً ومحمي
+    try {
+      const quizzesRes = await api.get('/quizzes');
+      const qData = quizzesRes.data;
+      setQuizzes(Array.isArray(qData) ? qData : (qData.quizzes || qData.data || []));
+    } catch (err) {
+      console.error('Quizzes fetching error (500 bypassed):', err);
+      setQuizzes([]); // لو ضربت 500 هنسيب لستة الكويزات فاضية بس الصفحة مش هتضرب أصفار
+    } finally {
       setLoading(false);
     }
   };
