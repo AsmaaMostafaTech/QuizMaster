@@ -34,7 +34,6 @@ function TeacherDashboard() {
     setActivityLoading(true);
     setActivityError('');
     
-    // 1. جلب الإحصائيات والنشاطات بشكل مستقل تماماً عشان لو الكويزات ضربت الإحصائيات تظهر!
     try {
       const statsRes = await api.get('/stats/teacher');
       const sData = statsRes.data || {};
@@ -72,14 +71,13 @@ function TeacherDashboard() {
       setActivityLoading(false);
     }
 
-    // 2. جلب الكويزات لوحدها في بلوك مستقل تماماً ومحمي
     try {
       const quizzesRes = await api.get('/quizzes');
       const qData = quizzesRes.data;
       setQuizzes(Array.isArray(qData) ? qData : (qData.quizzes || qData.data || []));
     } catch (err) {
       console.error('Quizzes fetching error (500 bypassed):', err);
-      setQuizzes([]); // لو ضربت 500 هنسيب لستة الكويزات فاضية بس الصفحة مش هتضرب أصفار
+      setQuizzes([]); 
     } finally {
       setLoading(false);
     }
