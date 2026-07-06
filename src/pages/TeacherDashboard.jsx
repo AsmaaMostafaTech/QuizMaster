@@ -36,10 +36,9 @@ function TeacherDashboard() {
     try {
       const [statsRes, quizzesRes] = await Promise.all([
         api.get('/stats/teacher'),
-        api.get('/quizzes?limit=5'),
+        api.get('/quizzes'),
       ]);
 
-      // حل مشكلة الأصفار: دعم جميع صيغ التسمية المتوقعة من السيرفر (CamelCase & Snake_case)
       const sData = statsRes.data || {};
       setStats([
         { 
